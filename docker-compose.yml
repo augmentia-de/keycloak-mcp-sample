@@ -1,0 +1,71 @@
+# ============================================================
+#  MCP Server — Keycloak Token Security Example
+# ============================================================
+#  Start:   docker compose up --build
+#  Stop:    docker compose down -v
+#
+#  Keycloak Admin Console:  http://localhost:8180
+#    User: admin / admin
+#
+#  MCP Server SSE endpoint: http://localhost:8081/mcp/sse
+#  MCP Server HTTP endpoint: http://localhost:8081/mcp
+# ============================================================
+
+services:
+  # ----------------------------------------------------------
+  #  Keycloak — OpenID Connect provider
+  # ----------------------------------------------------------
+  keycloak:
+    image: quay.io/keycloak/keycloak:24.0
+    container_name: lab-keycloak
+    command: start-dev --import-realm
+    environment:
+      KC_DB: dev-file
+      KC_HTTP_PORT: 8180
+      KC_HOSTNAME: keycloak:8180
+      KC_HOSTNAME_STRICT: "false"
+      KC_PROXY: edge
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+    ports:
+      - "8180:8180"
+    volumes:
+      - ./config/keycloak/realm-export.json:/opt/keycloak/data/import/realm-export.json:ro
+    networks:
+      - lab-net
+
+  # ----------------------------------------------------------
+  #  MCP Server — secured with Keycloak JWT
+  # ----------------------------------------------------------
+  lab-mcp:
+    build:
+      context: .
+      dockerfile: src/main/docker/Dockerfile.jvm
+    container_name: keycloak-mcp-server
+    depends_on:
+      - keycloak
+    restart: on-failure
+    environment:
+      # OIDC config — connect to Keycloak
+      QUARKUS_OIDC_AUTH_SERVER_URL: http://keycloak:8180/realms/lab
+      QUARKUS_OIDC_CLIENT_ID: keycloak-mcp-server
+      QUARKUS_OIDC_CLIENT_SECRET: keycloak-mcp-secret-change-me-in-prod
+      QUARKUS_OIDC_TOKEN_AUDIENCE: keycloak-mcp-server
+      QUARKUS_OIDC_ROLES_ROLE_CLAIM_PATH: roles
+      QUARKUS_OIDC_RESOURCE_METADATA_ENABLED: "true"
+      QUARKUS_OIDC_RESOURCE_METADATA_SCOPES: "read write admin"
+      # Tool workspace
+      MY_WORKSPACE: /tmp/mcp-workspace
+      # HTTP
+      QUARKUS_HTTP_PORT: "8081"
+    ports:
+      - "8081:8081"
+    networks:
+      - lab-net
+
+networks:
+  lab-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.31.1.0/24

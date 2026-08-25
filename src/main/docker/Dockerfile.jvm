@@ -1,0 +1,14 @@
+# Standard JVM Dockerfile for faster builds
+FROM eclipse-temurin:21-jre-alpine AS runtime
+WORKDIR /app
+COPY target/quarkus-app/ ./
+RUN mkdir -p /tmp/mcp-workspace && chmod 777 /tmp/mcp-workspace
+
+# Security: OIDC / Keycloak config
+ENV KEYCLOAK_URL=""
+ENV KEYCLOAK_CLIENT_ID="keycloak-mcp-server"
+ENV KEYCLOAK_CLIENT_SECRET=""
+ENV KEYCLOAK_AUDIENCE="keycloak-mcp-server"
+
+EXPOSE 8081
+ENTRYPOINT ["java", "-jar", "quarkus-run.jar"]

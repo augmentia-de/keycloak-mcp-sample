@@ -1,0 +1,21 @@
+# Stage 1: Build with Quarkus builder image
+FROM quarkus/quarkus-maven-builder:3.33.2 AS builder
+WORKDIR /app
+COPY pom.xml .
+COPY src/ src/
+RUN mvn package -DskipTests -Dquarkus.package.type=uber-jar
+
+# Stage 2: Runtime
+FROM eclipse-temurin:21-jre-alpine
+WORKDIR /app
+COPY --from=builder /app/target/*-runner.jar ./app.jar
+RUN mkdir -p /tmp/mcp-workspace && chmod 777 /tmp/mcp-workspace
+
+# Security: OIDC / Keycloak config
+ENV KEYCLOAK_URL=""
+ENV KEYCLOAK_CLIENT_ID="keycloak-mcp-server"
+ENV KEYCLOAK_CLIENT_SECRET=""
+ENV KEYCLOAK_AUDIENCE="keycloak-mcp-server"
+
+EXPOSE 8081
+ENTRYPOINT ["java", "-jar", "app.jar"]
