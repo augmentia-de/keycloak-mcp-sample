@@ -1,20 +1,53 @@
 # ============================================================
-#  MCP Server — Keycloak Token Security Example
+#  MCP Demo Stack — Full Integration (Keycloak + Sample Tools + Gateway)
 # ============================================================
-#  Start:   docker compose up --build
+#  Start:   cd keycloak-mcp-sample && docker compose up --build -d
 #  Stop:    docker compose down -v
 #
-#  Keycloak Admin Console:  http://localhost:8180
-#    User: admin / admin
+#  Keycloak Admin Console:     http://localhost:18180        (admin/admin)
+#  Sample MCP Server:          http://localhost:18080/mcp/sse (JWT required)
+#  MCP API Gateway:            http://localhost:18090/mcp     (JWT required)
 #
-#  MCP Server SSE endpoint: http://localhost:8081/mcp/sse
-#  MCP Server HTTP endpoint: http://localhost:8081/mcp
+#  Layers:
+#    Layer 1 (keycloak)    — OIDC Identity Provider with Realm "lab"
+#    Layer 2 (lab-mcp)     — Original MCP server with built-in tools
+#    Layer 3 (mcp-gateway) — Token-validating proxy + Filesystem MCP server
+#
+#  Usage:
+#    # Get token (admin)
+#    TOKEN=$(curl -s -X POST http://localhost:18180/realms/lab/protocol/openid-connect/token \
+#      -H "Content-Type: application/x-www-form-urlencoded" \
+#      -d 'grant_type=password&client_id=keycloak-mcp-server' \
+#      -d 'client_secret=keycloak-mcp-secret-change-me-in-prod' \
+#      -d 'username=admin&password=admin' | jq -r '.access_token')
+#
+#    # Test Gateway OAuth Metadata (no auth)
+#    curl -s http://localhost:8443/.well-known/oauth-protected-resource
+#
+#    # Test Sample Tools with token
+#    curl -s -H "Authorization: Bearer $TOKEN" \
+#      -H "Content-Type: application/json" \
+#      -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"readFile","arguments":{"path":"test-file.txt"}}}' \
+#      http://localhost:8081/mcp/messages
+#
+#    # Test Gateway with token
+#    curl -s -H "Authorization: Bearer $TOKEN" \
+#      -H "Content-Type: application/json" \
+#      -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"readFile","arguments":{"path":"/data/workspace/test.txt"}}}' \
+#      http://localhost:8443/mcp/messages
 # ============================================================
 
+networks:
+  mcp-stack-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.31.10.0/24
+
 services:
-  # ----------------------------------------------------------
-  #  Keycloak — OpenID Connect provider
-  # ----------------------------------------------------------
+  # ==========================================================
+  #  Layer 1: Keycloak — OpenID Connect Identity Provider
+  # ==========================================================
   keycloak:
     image: quay.io/keycloak/keycloak:24.0
     container_name: lab-keycloak
@@ -22,7 +55,7 @@ services:
     environment:
       KC_DB: dev-file
       KC_HTTP_PORT: 8180
-      KC_HOSTNAME: keycloak:8180
+      KC_HOSTNAME: localhost
       KC_HOSTNAME_STRICT: "false"
       KC_PROXY: edge
       KEYCLOAK_ADMIN: admin
@@ -31,22 +64,27 @@ services:
       - "8180:8180"
     volumes:
       - ./config/keycloak/realm-export.json:/opt/keycloak/data/import/realm-export.json:ro
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8180/realms/lab"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
     networks:
-      - lab-net
+      - mcp-stack-net
 
-  # ----------------------------------------------------------
-  #  MCP Server — secured with Keycloak JWT
-  # ----------------------------------------------------------
+  # ==========================================================
+  #  Layer 2: Sample MCP Tools — Original Quarkus MCP Server
+  # ==========================================================
   lab-mcp:
     build:
       context: .
       dockerfile: src/main/docker/Dockerfile.jvm
     container_name: keycloak-mcp-server
     depends_on:
-      - keycloak
+      keycloak:
+        condition: service_healthy
     restart: on-failure
     environment:
-      # OIDC config — connect to Keycloak
       QUARKUS_OIDC_AUTH_SERVER_URL: http://keycloak:8180/realms/lab
       QUARKUS_OIDC_CLIENT_ID: keycloak-mcp-server
       QUARKUS_OIDC_CLIENT_SECRET: keycloak-mcp-secret-change-me-in-prod
@@ -54,18 +92,45 @@ services:
       QUARKUS_OIDC_ROLES_ROLE_CLAIM_PATH: roles
       QUARKUS_OIDC_RESOURCE_METADATA_ENABLED: "true"
       QUARKUS_OIDC_RESOURCE_METADATA_SCOPES: "read write admin"
-      # Tool workspace
       MY_WORKSPACE: /tmp/mcp-workspace
-      # HTTP
       QUARKUS_HTTP_PORT: "8081"
     ports:
       - "8081:8081"
     networks:
-      - lab-net
+      - mcp-stack-net
 
-networks:
-  lab-net:
-    driver: bridge
-    ipam:
-      config:
-        - subnet: 172.31.1.0/24
+  # ==========================================================
+  #  Layer 3: MCP API Gateway — Token-Validating Proxy
+  #           + @modelcontextprotocol/server-filesystem
+  # ==========================================================
+  mcp-gateway:
+    build:
+      context: ./mcp-gateway
+      dockerfile: src/main/docker/Dockerfile.jvm
+    container_name: mcp-gateway
+    depends_on:
+      keycloak:
+        condition: service_healthy
+    restart: on-failure
+    environment:
+      QUARKUS_OIDC_AUTH_SERVER_URL: http://keycloak:8180/realms/lab
+      QUARKUS_OIDC_CLIENT_ID: keycloak-mcp-server
+      QUARKUS_OIDC_CLIENT_SECRET: keycloak-mcp-secret-change-me-in-prod
+      QUARKUS_OIDC_TOKEN_AUDIENCE: keycloak-mcp-server
+      QUARKUS_OIDC_ROLES_ROLE_CLAIM_PATH: roles
+      QUARKUS_OIDC_RESOURCE_METADATA_ENABLED: "true"
+      QUARKUS_HTTP_PORT: "8443"
+
+      # Filesystem MCP server (stdio-based, runs inside this container)
+      MCP_GATEWAY_SERVERS_0_NAME: filesystem
+      MCP_GATEWAY_SERVERS_0_COMMAND: npx,@modelcontextprotocol/server-filesystem,/data/workspace
+      MCP_GATEWAY_SERVERS_0_WORKSPACE: /data/workspace
+    ports:
+      - "8443:8443"
+    volumes:
+      - workspace-data:/data/workspace
+    networks:
+      - mcp-stack-net
+
+volumes:
+  workspace-data:

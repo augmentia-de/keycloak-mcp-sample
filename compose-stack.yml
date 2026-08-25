@@ -1,0 +1,38 @@
+# ============================================================
+#  MCP Demo Stack — Keycloak + Original Server + Gateway
+# ============================================================
+#  Start:   docker compose -f docker-compose.yml -f mcp-gateway/docker-compose.yml up --build
+#  Stop:    docker compose down -v
+#
+#  Keycloak Admin Console:     http://localhost:8180
+#    User: admin / admin
+#
+#  Original MCP Server:        http://localhost:8081/mcp/sse
+#  MCP API Gateway:            http://localhost:8080/mcp
+# ============================================================
+
+services:
+  # ----------------------------------------------------------
+  #  Original MCP Server (from keycloak-mcp-sample)
+  # ----------------------------------------------------------
+  lab-mcp:
+    build:
+      context: .
+      dockerfile: src/main/docker/Dockerfile.jvm
+    container_name: keycloak-mcp-server
+    depends_on:
+      - keycloak
+    restart: on-failure
+    environment:
+      QUARKUS_OIDC_AUTH_SERVER_URL: http://keycloak:8180/realms/lab
+      QUARKUS_OIDC_CLIENT_ID: keycloak-mcp-server
+      QUARKUS_OIDC_CLIENT_SECRET: keycloak-mcp-secret-change-me-in-prod
+      QUARKUS_OIDC_TOKEN_AUDIENCE: keycloak-mcp-server
+      QUARKUS_OIDC_ROLES_ROLE_CLAIM_PATH: roles
+      QUARKUS_OIDC_RESOURCE_METADATA_ENABLED: "true"
+      MY_WORKSPACE: /tmp/mcp-workspace
+      QUARKUS_HTTP_PORT: "8081"
+    ports:
+      - "8081:8081"
+    networks:
+      - mcp-net

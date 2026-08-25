@@ -1,0 +1,15 @@
+FROM eclipse-temurin:21-jre-alpine AS base
+WORKDIR /app
+
+# Install Node.js for running MCP servers via npx
+RUN apk add --no-cache nodejs npm && \
+    npm install -g @modelcontextprotocol/server-filesystem
+
+EXPOSE 8080
+
+# Default workspace directory
+RUN mkdir -p /data/workspace && chmod 777 /data/workspace
+
+COPY target/quarkus-app/ ./
+
+ENTRYPOINT ["java", "-jar", "quarkus-run.jar"]
