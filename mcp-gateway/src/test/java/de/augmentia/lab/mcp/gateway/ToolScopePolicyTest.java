@@ -23,14 +23,14 @@ class ToolScopePolicyTest {
     }
 
     @Test
-    void delete_fileRequiresWriteRole() {
-        String scope = policy.getRequiredScope("delete_file");
+    void edit_fileRequiresWriteRole() {
+        String scope = policy.getRequiredScope("edit_file");
         assertEquals("write", scope);
     }
 
     @Test
-    void globRequiresAdminRole() {
-        String scope = policy.getRequiredScope("glob");
+    void read_media_fileRequiresAdminRole() {
+        String scope = policy.getRequiredScope("read_media_file");
         assertEquals("admin", scope);
     }
 
@@ -44,7 +44,7 @@ class ToolScopePolicyTest {
     void hasAccess_withMatchingRole_returnsTrue() {
         java.util.Set<String> roles = java.util.Set.of("read", "write");
         assertTrue(policy.hasAccess("read_file", roles));
-        assertTrue(policy.hasAccess("list_files", roles));
+        assertTrue(policy.hasAccess("list_directory", roles));
     }
 
     @Test
@@ -58,7 +58,7 @@ class ToolScopePolicyTest {
         java.util.Set<String> roles = java.util.Set.of("admin");
         assertTrue(policy.hasAccess("read_file", roles));
         assertTrue(policy.hasAccess("write_file", roles));
-        assertTrue(policy.hasAccess("glob", roles));
+        assertTrue(policy.hasAccess("read_media_file", roles));
     }
 
     @Test

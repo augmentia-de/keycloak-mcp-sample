@@ -46,7 +46,7 @@ docker compose exec keycloak curl -sf http://localhost:8180/health/ready
 
 # 4. Connect to the MCP server with the token
 curl -v -H "Authorization: Bearer $(./scripts/get-token.sh admin 2>/dev/null | tail -1)" \
-  http://localhost:8081/mcp/sse
+http://localhost:6081/mcp/sse
 
 # 5. Run the security smoke tests
 ./scripts/test-security.sh
@@ -90,7 +90,7 @@ curl -s -X POST http://localhost:8180/realms/lab/protocol/openid-connect/token \
 ### Unauthenticated (expected: 401)
 
 ```bash
-curl -v http://localhost:8081/mcp/sse
+curl -v http://localhost:6081/mcp/sse
 # HTTP/1.1 401 Unauthorized
 ```
 
@@ -98,27 +98,29 @@ curl -v http://localhost:8081/mcp/sse
 
 ```bash
 TOKEN=$(./scripts/get-token.sh admin 2>/dev/null | tail -1)
-curl -v -H "Authorization: Bearer $TOKEN" http://localhost:8081/mcp/sse
+curl -v -H "Authorization: Bearer $TOKEN" http://localhost:6081/mcp/sse
 # HTTP/1.1 200 OK
 # event: endpoint
-# data: http://localhost:8081/mcp/messages?sessionId=...
+# data: http://localhost:6081/mcp/messages?sessionId=...
 ```
 
 ### Using MCP Inspector
 
 1. Get a token with `./scripts/get-token.sh admin`
 2. Open the [MCP Inspector](https://modelcontextprotocol.io/inspector)
-3. Enter the SSE URL `http://localhost:8081/mcp/sse`
+3. Enter the SSE URL `http://localhost:6081/mcp/sse`
 4. Paste the Bearer token
 5. Connect — browse available tools and invoke them interactively
 
 ## Available Tools
 
-| Tool        | Description                                        | Parameters                |
-|-------------|----------------------------------------------------|---------------------------|
-| `listFiles` | List files and subdirectories in a directory       | `path`                    |
-| `readFile`  | Read file content with line numbers and pagination | `path`, `offset`, `limit` |
-| `writeFile` | Write content to a file (creates dirs if needed)   | `path`, `content`         |
+| Tool        | Required role | Description                                        | Parameters                |
+|-------------|---------------|----------------------------------------------------|---------------------------|
+| `listFiles` | `read`        | List files and subdirectories in a directory       | `path`                    |
+| `readFile`  | `read`        | Read file content with line numbers and pagination | `path`, `offset`, `limit` |
+| `writeFile` | `write`       | Write content to a file (creates dirs if needed)   | `path`, `content`         |
+
+Per-tool access is enforced via `@RolesAllowed` on each tool method (Quarkus method security). A caller without the required role receives a JSON-RPC error from the MCP server.
 
 All tools enforce **path traversal prevention** — any attempt to access files outside the configured workspace is rejected with an "access denied" error.
 

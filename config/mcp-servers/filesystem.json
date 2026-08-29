@@ -1,0 +1,24 @@
+{
+  "name": "filesystem",
+  "description": "Dateisystem-Zugriff via SSE",
+  "transport": "sse",
+  "url": "${FILESYSTEM_URL:-http://localhost:3001/sse}",
+  "enabled": true,
+  "defaultScope": "read",
+  "tools": {
+    "read_file":                { "scope": "read" },
+    "read_multiple_files":      { "scope": "read" },
+    "read_text_file":           { "scope": "read" },
+    "read_media_file":          { "scope": "admin" },
+    "list_directory":           { "scope": "read" },
+    "list_directory_with_sizes":{ "scope": "read" },
+    "directory_tree":           { "scope": "read" },
+    "search_files":             { "scope": "read" },
+    "get_file_info":            { "scope": "read" },
+    "list_allowed_directories": { "scope": "read" },
+    "write_file":               { "scope": "write" },
+    "edit_file":                { "scope": "write" },
+    "create_directory":         { "scope": "write" },
+    "move_file":                { "scope": "write" }
+  }
+}

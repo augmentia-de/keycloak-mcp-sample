@@ -17,5 +17,5 @@ ENV KEYCLOAK_CLIENT_ID="keycloak-mcp-server"
 ENV KEYCLOAK_CLIENT_SECRET=""
 ENV KEYCLOAK_AUDIENCE="keycloak-mcp-server"
 
-EXPOSE 8081
+EXPOSE 6081
 ENTRYPOINT ["java", "-jar", "app.jar"]

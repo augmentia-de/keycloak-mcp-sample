@@ -7,8 +7,8 @@ Drei modulare Docker Compose Dateien, die jeweils eine Schicht des Stacks defini
 | Datei | Schicht | Container | Port | Beschreibung |
 |-------|---------|-----------|------|--------------|
 | `keycloak.yml` | 1 (Identity) | `lab-keycloak` | 8180 | Keycloak OIDC Provider mit Realm `lab` |
-| `sample-tools.yml` | 2 (Sample) | `keycloak-mcp-server` | 8081 | Originaler MCP Server mit eingebauten Tools |
-| `gateway.yml` | 3 (Gateway) | `mcp-gateway` | 8080 | Token-validierender Proxy + Filesystem-Server |
+| `sample-tools.yml` | 2 (Sample) | `keycloak-mcp-server` | 6081 | Originaler MCP Server mit eingebauten Tools |
+| `gateway.yml` | 3 (Gateway) | `mcp-gateway` | 6090 | Token-validierender Proxy + Filesystem-Server |
 
 ## Quick Start
 
@@ -47,10 +47,10 @@ docker compose \
 | Service | URL | Zugang |
 |---------|-----|--------|
 | Keycloak Admin Console | http://localhost:8180 | admin/admin |
-| Sample MCP Server SSE | http://localhost:8081/mcp/sse | JWT required |
-| Sample MCP Server HTTP | http://localhost:8081/mcp | JWT required |
-| MCP API Gateway | http://localhost:8080/mcp | JWT required |
-| Gateway OAuth Metadata | http://localhost:8080/.well-known/oauth-protected-resource | Keine Auth |
+| Sample MCP Server SSE | http://localhost:6081/mcp/sse | JWT required |
+| Sample MCP Server HTTP | http://localhost:6081/mcp | JWT required |
+| MCP API Gateway | http://localhost:6090/mcp | JWT required |
+| Gateway OAuth Metadata | http://localhost:6090/.well-known/oauth-protected-resource | Keine Auth |
 
 ## Wie die Kombination funktioniert
 
@@ -67,8 +67,8 @@ Docker Compose V2 unterstützt mehrere `-f` Flags. Alle Dienste landen in einem 
                                                       │  └──────────────┘  │
                      ┌─────────────────────────────┐ │                    │
                      │                              │ │ ┌──────────────┐  │
-                     │      keycloak-mcp-server      │ │ │ mcp-gateway  │  │
-                     │      :8081                    │ │ │ :8080        │  │
+│      keycloak-mcp-server      │ │ │ mcp-gateway  │  │
+│      :6081                    │ │ │ :6090        │  │
                      │                              │ │ │                │  │
                      └─────────────────────────────┘ │ └────────────────┘  │
                                                      └────────────────────┘

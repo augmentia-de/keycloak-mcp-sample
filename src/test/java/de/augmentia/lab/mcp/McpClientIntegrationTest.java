@@ -37,8 +37,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class McpClientIntegrationTest {
 
-    static final String MCP_SERVER = "http://localhost:8081";
-    static final String KEYCLOAK = "http://localhost:8180";
+    static final String MCP_SERVER = "http://localhost:6081";
+    static final String KEYCLOAK = "http://localhost:6180";
     static final String REALM = "lab";
     static final String CLIENT_ID = "keycloak-mcp-server";
     static final String CLIENT_SECRET = "keycloak-mcp-secret-change-me-in-prod";

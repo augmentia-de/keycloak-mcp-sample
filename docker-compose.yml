@@ -4,9 +4,9 @@
 #  Start:   cd keycloak-mcp-sample && docker compose up --build -d
 #  Stop:    docker compose down -v
 #
-#  Keycloak Admin Console:     http://localhost:18180        (admin/admin)
-#  Sample MCP Server:          http://localhost:18080/mcp/sse (JWT required)
-#  MCP API Gateway:            http://localhost:18090/mcp     (JWT required)
+#  Keycloak Admin Console:     http://localhost:8180        (admin/admin)
+#  Sample MCP Server:          http://localhost:6081/mcp/sse (JWT required)
+#  MCP API Gateway:            http://localhost:6090/mcp     (JWT required)
 #
 #  Layers:
 #    Layer 1 (keycloak)    — OIDC Identity Provider with Realm "lab"
@@ -15,26 +15,26 @@
 #
 #  Usage:
 #    # Get token (admin)
-#    TOKEN=$(curl -s -X POST http://localhost:18180/realms/lab/protocol/openid-connect/token \
+#    TOKEN=$(curl -s -X POST http://localhost:8180/realms/lab/protocol/openid-connect/token \
 #      -H "Content-Type: application/x-www-form-urlencoded" \
 #      -d 'grant_type=password&client_id=keycloak-mcp-server' \
 #      -d 'client_secret=keycloak-mcp-secret-change-me-in-prod' \
 #      -d 'username=admin&password=admin' | jq -r '.access_token')
 #
 #    # Test Gateway OAuth Metadata (no auth)
-#    curl -s http://localhost:8443/.well-known/oauth-protected-resource
+#    curl -s http://localhost:6090/.well-known/oauth-protected-resource
 #
 #    # Test Sample Tools with token
 #    curl -s -H "Authorization: Bearer $TOKEN" \
 #      -H "Content-Type: application/json" \
 #      -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"readFile","arguments":{"path":"test-file.txt"}}}' \
-#      http://localhost:8081/mcp/messages
+#      http://localhost:6081/mcp/messages
 #
 #    # Test Gateway with token
 #    curl -s -H "Authorization: Bearer $TOKEN" \
 #      -H "Content-Type: application/json" \
 #      -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"readFile","arguments":{"path":"/data/workspace/test.txt"}}}' \
-#      http://localhost:8443/mcp/messages
+#      http://localhost:6090/mcp/messages
 # ============================================================
 
 networks:
@@ -93,9 +93,9 @@ services:
       QUARKUS_OIDC_RESOURCE_METADATA_ENABLED: "true"
       QUARKUS_OIDC_RESOURCE_METADATA_SCOPES: "read write admin"
       MY_WORKSPACE: /tmp/mcp-workspace
-      QUARKUS_HTTP_PORT: "8081"
+      QUARKUS_HTTP_PORT: "6081"
     ports:
-      - "8081:8081"
+      - "6081:6081"
     networks:
       - mcp-stack-net
 
@@ -119,16 +119,26 @@ services:
       QUARKUS_OIDC_TOKEN_AUDIENCE: keycloak-mcp-server
       QUARKUS_OIDC_ROLES_ROLE_CLAIM_PATH: roles
       QUARKUS_OIDC_RESOURCE_METADATA_ENABLED: "true"
-      QUARKUS_HTTP_PORT: "8443"
+      QUARKUS_HTTP_PORT: "6091"
+      GATEWAY_PORT: "6090"
+
+      # External MCP servers: one config file per server (config/mcp-servers)
+      MCP_GATEWAY_CONFIG_DIR: /config/mcp-servers
+
+      # Filesystem SSE server (exported by the host "deploy-mcp-servers" stack)
+      FILESYSTEM_URL: http://host.docker.internal:3001/sse
 
       # Filesystem MCP server (stdio-based, runs inside this container)
       MCP_GATEWAY_SERVERS_0_NAME: filesystem
       MCP_GATEWAY_SERVERS_0_COMMAND: npx,@modelcontextprotocol/server-filesystem,/data/workspace
       MCP_GATEWAY_SERVERS_0_WORKSPACE: /data/workspace
     ports:
-      - "8443:8443"
+      - "6090:6090"
     volumes:
       - workspace-data:/data/workspace
+      - ./config/mcp-servers:/config/mcp-servers:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     networks:
       - mcp-stack-net
 

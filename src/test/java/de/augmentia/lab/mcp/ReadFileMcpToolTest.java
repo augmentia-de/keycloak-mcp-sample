@@ -14,7 +14,7 @@ import java.nio.file.Path;
 import static org.junit.jupiter.api.Assertions.*;
 
 @QuarkusTest
-@TestSecurity(user = "testuser", roles = {"admin"})
+@TestSecurity(user = "testuser", roles = {"admin", "read", "write"})
 class ReadFileMcpToolTest {
 
     @Inject

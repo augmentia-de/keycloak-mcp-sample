@@ -74,13 +74,13 @@ KEYCLOAK_URL=http://localhost:8180 TOKEN=$(curl -s \
 echo "Token obtained: ${TOKEN:0:20}..."
 
 # Test: OIDC Metadata endpoint (no auth required)
-curl -s http://localhost:8080/.well-known/oauth-protected-resource | jq
+curl -s http://localhost:6090/.well-known/oauth-protected-resource | jq
 
 # Test: Send a tool call (read_file requires 'read' role)
-curl -s -X POST http://localhost:8080/mcp/messages \
+curl -s -X POST http://localhost:6090/mcp/messages \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"readFile","arguments":{"path":"/data/workspace/test.txt"}}}'
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"read_file","arguments":{"path":"/data/workspace/test.txt"}}}'
 
 # Stop everything
 docker compose down -v
@@ -94,7 +94,8 @@ mvn clean package -DskipTests
 
 # Start with environment variables
 export KEYCLOAK_URL=http://localhost:8180
-export QUARKUS_HTTP_PORT=8080
+export GATEWAY_PORT=6090        # public gateway bridge (Vert.x)
+export QUARKUS_HTTP_PORT=6091   # internal Quarkus MCP HTTP transport
 export MCP_GATEWAY_SERVERS_0_NAME=filesystem
 export MCP_GATEWAY_SERVERS_0_COMMAND=npx,@modelcontextprotocol/server-filesystem,/tmp/workspace
 
@@ -110,22 +111,22 @@ java -jar target/mcp-gateway-1.0.0-SNAPSHOT.jar
 
 ## Tool Authorization Policy
 
-Tools are mapped to required scopes. The policy can be configured in `application.properties`:
+Tools are mapped to required scopes. The policy can be configured per server in `config/mcp-servers/*.json` (effective at runtime) and in `application.properties` (defaults):
 
-| Tool | Required Scope | Default User Can Access | Admin Can Access |
-|------|---------------|-------------------------|------------------|
-| `readFile`, `listFiles` | `read` | ✅ Yes | ✅ Yes |
-| `writeFile`, `deleteFile` | `write` | ❌ No (with read only) | ✅ Yes |
-| `glob`, `start_mcp_server` | `admin` | ❌ No (needs admin role) | ✅ Yes |
+| Tool(s) | Required Scope | Default User Can Access | Admin Can Access |
+|---------|---------------|-------------------------|------------------|
+| `read_file`, `read_multiple_files`, `read_text_file`, `list_directory`, `list_directory_with_sizes`, `directory_tree`, `search_files`, `get_file_info`, `list_allowed_directories` | `read` | ✅ Yes | ✅ Yes |
+| `write_file`, `edit_file`, `create_directory`, `move_file` | `write` | ❌ No (with read only) | ✅ Yes |
+| `read_media_file` | `admin` | ❌ No (needs admin role) | ✅ Yes |
 
 ### Configuration
 
 ```properties
-# Tool -> scope mappings
-mcp.gateway.policy.readFile=read
+# Tool -> scope mappings (filesystem MCP server tool set)
+mcp.gateway.policy.read_file=read
 mcp.gateway.policy.write_file=write
-mcp.gateway.policy.delete_file=write
-mcp.gateway.policy.glob=admin
+mcp.gateway.policy.edit_file=write
+mcp.gateway.policy.read_media_file=admin
 
 # Default scope for unknown tools
 mcp.gateway.policy.default=read
@@ -142,7 +143,7 @@ WWW-Authenticate: Bearer error="insufficient_scope", scope="write", resource_met
   "id": 1,
   "error": {
     "code": -32000,
-    "message": "insufficient_scope: missing role 'write' for tool 'writeFile'",
+    "message": "insufficient_scope: missing role 'write' for tool 'write_file'",
     "data": { ... }
   }
 }
@@ -167,6 +168,6 @@ MCP_GATEWAY_SERVERS_1_COMMAND=npx,@anthropic-ai/mcp-puppeteer
 
 | User | Password | Roles | Permissions |
 |------|----------|-------|-------------|
-| `admin` | `admin` | admin, read, write | All tools |
-| `reader` | `reader` | read | readFile, listFiles only |
-| `writer` | `writer` | read, write | readFile, listFiles, writeFile |
+| `admin` | `admin` | admin, read, write | All tools (incl. `read_media_file`) |
+| `reader` | `reader` | read | `read`-scoped tools only |
+| `writer` | `writer` | read, write | `read` + `write`-scoped tools |

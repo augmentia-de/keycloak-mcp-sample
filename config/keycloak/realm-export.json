@@ -138,54 +138,12 @@
     }
   ],
 
-  "clientScopes": [
-    {
-      "name": "mcp-read",
-      "description": "Read access to MCP tools",
-      "protocol": "openid-connect",
-      "attributes": {
-        "include.in.token.scope": "true",
-        "display.on.consent.screen": "false"
-      },
-      "protocolMappers": []
-    },
-    {
-      "name": "mcp-write",
-      "description": "Write access to MCP tools",
-      "protocol": "openid-connect",
-      "attributes": {
-        "include.in.token.scope": "true",
-        "display.on.consent.screen": "false"
-      },
-      "protocolMappers": []
-    },
-    {
-      "name": "mcp-admin",
-      "description": "Admin access to MCP tools",
-      "protocol": "openid-connect",
-      "attributes": {
-        "include.in.token.scope": "true",
-        "display.on.consent.screen": "false"
-      },
-      "protocolMappers": []
-    }
-  ],
+  "clientScopes": [],
 
   "scopeMappings": [
     {
       "client": "keycloak-mcp-server",
-      "roles": ["admin"],
-      "clientScope": "mcp-admin"
-    },
-    {
-      "client": "keycloak-mcp-server",
-      "roles": ["read"],
-      "clientScope": "mcp-read"
-    },
-    {
-      "client": "keycloak-mcp-server",
-      "roles": ["write"],
-      "clientScope": "mcp-write"
+      "roles": ["read", "write", "admin"]
     }
   ]
 }

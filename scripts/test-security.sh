@@ -15,7 +15,7 @@
 set -euo pipefail
 
 KEYCLOAK_URL="${KEYCLOAK_URL:-http://localhost:8180}"
-MCP_URL="${MCP_URL:-http://localhost:8081}"
+MCP_URL="${MCP_URL:-http://localhost:6081}"
 REALM="${KEYCLOAK_REALM:-lab}"
 CLIENT_ID="${KEYCLOAK_CLIENT_ID:-keycloak-mcp-server}"
 CLIENT_SECRET="${KEYCLOAK_CLIENT_SECRET:-keycloak-mcp-secret-change-me-in-prod}"

@@ -5,7 +5,7 @@ WORKDIR /app
 RUN apk add --no-cache nodejs npm && \
     npm install -g @modelcontextprotocol/server-filesystem
 
-EXPOSE 8080
+EXPOSE 6090
 
 # Default workspace directory
 RUN mkdir -p /data/workspace && chmod 777 /data/workspace

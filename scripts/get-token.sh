@@ -68,11 +68,11 @@ echo "=== Testing MCP server access ==="
 echo "GET /mcp/sse (expect 200 with valid token, 401 without)..."
 STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
   -H "Authorization: Bearer ${ACCESS_TOKEN}" \
-  http://localhost:8081/mcp/sse)
+  http://localhost:6081/mcp/sse)
 echo "    With token: HTTP $STATUS"
 
 STATUS_NO_TOKEN=$(curl -s -o /dev/null -w "%{http_code}" \
-  http://localhost:8081/mcp/sse)
+  http://localhost:6081/mcp/sse)
 echo "    Without token: HTTP $STATUS_NO_TOKEN"
 echo ""
 

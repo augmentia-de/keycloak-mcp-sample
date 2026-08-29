@@ -7,7 +7,7 @@
 #  Keycloak Admin Console:  http://localhost:8180
 #    User: admin / admin
 #
-#  MCP Gateway endpoint:    http://localhost:8080/mcp
+#  MCP Gateway endpoint:    http://localhost:6090/mcp
 # ============================================================
 
 services:
@@ -53,8 +53,9 @@ services:
       QUARKUS_OIDC_ROLES_ROLE_CLAIM_PATH: roles
       QUARKUS_OIDC_RESOURCE_METADATA_ENABLED: "true"
       
-      # Gateway port
-      QUARKUS_HTTP_PORT: "8080"
+      # Gateway ports: public bridge on GATEWAY_PORT, internal quarkus http on QUARKUS_HTTP_PORT
+      GATEWAY_PORT: "6090"
+      QUARKUS_HTTP_PORT: "6091"
       
       # Server configuration (filesystem MCP server)
       MCP_GATEWAY_SERVERS_0_NAME: filesystem
@@ -62,7 +63,7 @@ services:
       MCP_GATEWAY_SERVERS_0_WORKSPACE: /data/workspace
       
     ports:
-      - "8080:8080"
+      - "6090:6090"
     volumes:
       - workspace-data:/data/workspace
     networks:

@@ -3,6 +3,7 @@ package de.augmentia.lab.mcp.tool;
 import io.quarkiverse.mcp.server.Tool;
 import io.quarkus.security.Authenticated;
 import io.quarkus.security.identity.SecurityIdentity;
+import jakarta.annotation.security.RolesAllowed;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
@@ -29,6 +30,7 @@ public class ListFilesMcpTool {
     String workspaceDir;
 
     @Tool(description = "Lists files and subdirectories in a directory. Returns names with type indicators (file/directory).")
+    @RolesAllowed("read")
     public String listFiles(String path) {
         String user = identity.getPrincipal().getName();
         log.debugf("listFiles: user=%s, path=%s", user, path);

@@ -3,6 +3,7 @@ package de.augmentia.lab.mcp.tool;
 import io.quarkiverse.mcp.server.Tool;
 import io.quarkus.security.Authenticated;
 import io.quarkus.security.identity.SecurityIdentity;
+import jakarta.annotation.security.RolesAllowed;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
@@ -30,6 +31,7 @@ public class WriteFileMcpTool {
     String workspaceDir;
 
     @Tool(description = "Writes content to a file within the workspace. Creates parent directories if needed. Overwrites existing files.")
+    @RolesAllowed("write")
     public String writeFile(String path, String content) {
         String user = identity.getPrincipal().getName();
         log.debugf("writeFile: user=%s, path=%s, contentLength=%d", user, path, content != null ? content.length() : 0);

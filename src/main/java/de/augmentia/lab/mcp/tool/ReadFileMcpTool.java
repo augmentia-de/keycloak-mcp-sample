@@ -3,6 +3,7 @@ package de.augmentia.lab.mcp.tool;
 import io.quarkiverse.mcp.server.Tool;
 import io.quarkus.security.Authenticated;
 import io.quarkus.security.identity.SecurityIdentity;
+import jakarta.annotation.security.RolesAllowed;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
@@ -36,6 +37,7 @@ public class ReadFileMcpTool {
     String workspaceDir;
 
     @Tool(description = "Reads content from a file. Returns file content with line numbers. Supports pagination via offset and limit.")
+    @RolesAllowed("read")
     public String readFile(String path, Integer offset, Integer limit) {
         String user = identity.getPrincipal().getName();
         log.debugf("readFile: user=%s, path=%s, offset=%s, limit=%s", user, path, offset, limit);
